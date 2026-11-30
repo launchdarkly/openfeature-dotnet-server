@@ -2,6 +2,17 @@
 
 All notable changes to the LaunchDarkly OpenFeature provider for the Server-Side SDK for .NET will be documented in this file. This project adheres to [Semantic Versioning](http://semver.org).
 
+## [3.0.0](https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.3.3...3.0.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* Disabled and directly targeted evaluations now return `DISABLED` and `TARGETING_MATCH` in `ResolutionDetails.Reason` instead of `OFF` and `TARGET_MATCH`. Applications and hooks comparing the previous strings must update their comparisons.
+
+### Bug Fixes
+
+* Align evaluation reason and error mappings with OFP ([#79](https://github.com/launchdarkly/openfeature-dotnet-server/issues/79)) ([6b9e003](https://github.com/launchdarkly/openfeature-dotnet-server/commit/6b9e0038f1c4f38baefebd390bb0c4e7ddef99c7))
+
 ## [2.3.3](https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.3.2...2.3.3) (2026-11-18)
 
 
