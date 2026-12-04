@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
-using System.Timers;
 using LaunchDarkly.Logging;
 using LaunchDarkly.Sdk;
 using LaunchDarkly.Sdk.Server;
@@ -11,7 +11,9 @@ using OpenFeature.Constant;
 using OpenFeature.Model;
 using Xunit;
 using LaunchDarkly.Sdk.Server.Integrations;
+using LaunchDarkly.Sdk.Server.Subsystems;
 using Xunit.Abstractions;
+using Timer = System.Timers.Timer;
 
 namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
 {
@@ -69,7 +71,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: true);
 
             // Setup a timer to indicate that the client has initialized after some amount of time.
             var completionTimer = new Timer(100);
@@ -83,6 +85,218 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             completionTimer.Start();
 
             await provider.InitializeAsync(EvaluationContext.Empty);
+        }
+
+        [Fact(Timeout = 5000)]
+        public async Task ItDoesNotWaitAgainWithAStartWaitTime()
+        {
+            var provider = new Provider(MakeNotReadyClient().Object, false);
+
+            var exception =
+                await Record.ExceptionAsync(async () => await provider.InitializeAsync(EvaluationContext.Empty));
+            Assert.NotNull(exception);
+            Assert.Equal("the LaunchDarkly client did not become ready within the start wait time",
+                exception.Message);
+        }
+
+        [Fact(Timeout = 5000)]
+        public async Task ItWaitsIndefinitelyWithAnInfiniteStartWaitTime()
+        {
+            var mockDataSourceStatus = new Mock<IDataSourceStatusProvider>();
+            var provider = new Provider(MakeNotReadyClient(mockDataSourceStatus).Object, true);
+            var initialization = provider.InitializeAsync(EvaluationContext.Empty);
+
+            Assert.False(initialization.IsCompleted);
+
+            mockDataSourceStatus.Raise(e => e.StatusChanged += null,
+                mockDataSourceStatus.Object,
+                new DataSourceStatus {State = DataSourceState.Valid});
+
+            await initialization;
+
+            mockDataSourceStatus.Raise(e => e.StatusChanged += null,
+                mockDataSourceStatus.Object, new DataSourceStatus { State = DataSourceState.Interrupted });
+            var payload = await provider.GetEventChannel().Reader.ReadAsync() as ProviderEventPayload;
+            Assert.Equal(ProviderEventTypes.ProviderStale, payload?.Type);
+        }
+
+        [Fact(Timeout = 5000)]
+        public async Task ItDoesNotRunInitializationContinuationsOnTheStatusCallback()
+        {
+            var dataSourceStatus = new Mock<IDataSourceStatusProvider>();
+            var provider = new Provider(MakeNotReadyClient(dataSourceStatus).Object, waitIndefinitely: true);
+            var initialization = provider.InitializeAsync(EvaluationContext.Empty);
+            var enteredContinuation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (var releaseContinuation = new ManualResetEventSlim())
+            {
+                var continuation = initialization.ContinueWith(_ =>
+                {
+                    enteredContinuation.SetResult(true);
+                    releaseContinuation.Wait();
+                }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                var dispatch = Task.Run(() => dataSourceStatus.Raise(e => e.StatusChanged += null,
+                    dataSourceStatus.Object, new DataSourceStatus { State = DataSourceState.Valid }));
+                try
+                {
+                    await enteredContinuation.Task;
+                    Assert.Same(dispatch, await Task.WhenAny(dispatch, Task.Delay(1000)));
+                }
+                finally
+                {
+                    releaseContinuation.Set();
+                    await continuation;
+                }
+            }
+        }
+
+        [Fact(Timeout = 5000)]
+        public async Task ItReportsBecomingReadyAfterInitializationFailed()
+        {
+            var mockDataSourceStatus = new Mock<IDataSourceStatusProvider>();
+            var provider = new Provider(MakeNotReadyClient(mockDataSourceStatus).Object, false);
+
+            await Record.ExceptionAsync(async () => await provider.InitializeAsync(EvaluationContext.Empty));
+
+            mockDataSourceStatus.Raise(e => e.StatusChanged += null,
+                mockDataSourceStatus.Object,
+                new DataSourceStatus {State = DataSourceState.Valid});
+
+            var payload = await provider.GetEventChannel().Reader.ReadAsync() as ProviderEventPayload;
+            Assert.Equal(ProviderEventTypes.ProviderReady, payload?.Type);
+        }
+
+        [Fact(Timeout = 5000)]
+        public async Task ItReportsAPermanentFailureAfterTheStartWaitExpires()
+        {
+            var dataSourceStatus = new Mock<IDataSourceStatusProvider>();
+            var provider = new Provider(MakeNotReadyClient(dataSourceStatus).Object, waitIndefinitely: false);
+            var lastError = new DataSourceStatus.ErrorInfo
+            {
+                Kind = DataSourceStatus.ErrorKind.ErrorResponse,
+                StatusCode = 401
+            };
+            dataSourceStatus.SetupGet(s => s.Status).Returns(new DataSourceStatus
+            {
+                State = DataSourceState.Initializing,
+                LastError = lastError
+            });
+
+            var exception = await Assert.ThrowsAsync<LaunchDarklyProviderInitException>(
+                () => provider.InitializeAsync(EvaluationContext.Empty));
+            Assert.Equal(lastError.ToString(), exception.Message);
+
+            dataSourceStatus.Raise(e => e.StatusChanged += null, dataSourceStatus.Object, new DataSourceStatus
+            {
+                State = DataSourceState.Off,
+                LastError = new DataSourceStatus.ErrorInfo
+                {
+                    Kind = DataSourceStatus.ErrorKind.Unknown,
+                    Message = "permanent failure"
+                }
+            });
+
+            var payload = await provider.GetEventChannel().Reader.ReadAsync() as ProviderEventPayload;
+            Assert.Equal(ProviderEventTypes.ProviderError, payload?.Type);
+            Assert.Equal("permanent failure", payload?.Message);
+        }
+
+        [Theory(Timeout = 5000)]
+        [InlineData(50)]
+        [InlineData(0)]
+        public async Task ItAppliesAStartWaitTimeToTheClientConfiguration(int milliseconds)
+        {
+            var logCapture = new LogCapture();
+            var start = new TaskCompletionSource<bool>();
+            var provider = new Provider(MakePendingConfiguration(logCapture, start.Task), TimeSpan.FromMilliseconds(milliseconds));
+            try
+            {
+                Assert.NotNull(provider.GetClient());
+                Assert.Contains(logCapture.GetMessageStrings(), message =>
+                    message.Contains($"Waiting up to {milliseconds} milliseconds"));
+                await Assert.ThrowsAsync<LaunchDarklyProviderInitException>(
+                    () => provider.InitializeAsync(EvaluationContext.Empty));
+            }
+            finally
+            {
+                await provider.ShutdownAsync();
+            }
+        }
+
+        [Theory(Timeout = 5000)]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ItAppliesAnInfiniteStartWaitWithoutBlockingConstruction(bool explicitStartWait)
+        {
+            var logCapture = new LogCapture();
+            var start = new TaskCompletionSource<bool>();
+            var config = MakePendingConfiguration(logCapture, start.Task, explicitStartWait ? TimeSpan.FromSeconds(10) : Timeout.InfiniteTimeSpan);
+            var construction = Task.Run(() => explicitStartWait
+                ? new Provider(config, Timeout.InfiniteTimeSpan)
+                : new Provider(config));
+            try
+            {
+                Assert.Same(construction, await Task.WhenAny(construction, Task.Delay(2000)));
+                var provider = await construction;
+                Assert.Contains(logCapture.GetMessageStrings(), message =>
+                    message.Contains("Waiting up to 0 milliseconds"));
+
+                var initialization = provider.InitializeAsync(EvaluationContext.Empty);
+                Assert.False(initialization.IsCompleted);
+                await provider.ShutdownAsync();
+                await Assert.ThrowsAsync<LaunchDarklyProviderInitException>(() => initialization);
+            }
+            finally
+            {
+                start.TrySetResult(true);
+            }
+        }
+
+        [Theory(Timeout = 5000)]
+        [InlineData(-5 * TimeSpan.TicksPerSecond)]
+        [InlineData(-15000L)]
+        [InlineData(-1L)]
+        [InlineData((long)int.MaxValue * TimeSpan.TicksPerMillisecond + 1)]
+        [InlineData(long.MaxValue)]
+        public void ItRejectsAnInvalidStartWaitBeforeBuildingTheDataSource(long ticks)
+        {
+            var factory = new Mock<IComponentConfigurer<IDataSource>>(MockBehavior.Strict);
+            var startWait = TimeSpan.FromTicks(ticks);
+            var config = Configuration.Builder("").DataSource(factory.Object).StartWaitTime(startWait)
+                .Events(Components.NoEvents).Build();
+
+            Assert.Throws<ArgumentOutOfRangeException>("startWait", () => new Provider(config, startWait));
+            Assert.Throws<ArgumentOutOfRangeException>("config", () => new Provider(config));
+        }
+
+        private static Configuration MakePendingConfiguration(LogCapture logs, Task<bool> start, TimeSpan? startWait = null)
+        {
+            var source = new Mock<IDataSource>();
+            source.Setup(s => s.Start()).Returns(start);
+            var factory = new Mock<IComponentConfigurer<IDataSource>>();
+            factory.Setup(f => f.Build(It.IsAny<LdClientContext>())).Returns(source.Object);
+            return Configuration.Builder("")
+                .DataSource(factory.Object)
+                .Events(Components.NoEvents)
+                .StartWaitTime(startWait ?? TimeSpan.FromSeconds(10))
+                .Logging(Components.Logging().Adapter(logs))
+                .Build();
+        }
+
+        private static Mock<ILdClient> MakeNotReadyClient(Mock<IDataSourceStatusProvider> mockDataSourceStatus = null)
+        {
+            var mockClient = new Mock<ILdClient>();
+            mockClient.Setup(l => l.GetLogger())
+                .Returns(Components.NoLogging.Build(null).LogAdapter.Logger(null));
+
+            mockDataSourceStatus = mockDataSourceStatus ?? new Mock<IDataSourceStatusProvider>();
+            mockDataSourceStatus.Setup(l => l.Status).Returns(new DataSourceStatus
+            {
+                State = DataSourceState.Initializing
+            });
+            mockClient.Setup(l => l.DataSourceStatusProvider).Returns(mockDataSourceStatus.Object);
+            mockClient.Setup(l => l.FlagTracker).Returns(new Mock<IFlagTracker>().Object);
+
+            return mockClient;
         }
 
         [Fact(Timeout = 5000)]
@@ -102,7 +316,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: true);
 
             using (var cancellation = new System.Threading.CancellationTokenSource(100))
             {
@@ -128,7 +342,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: true);
 
             var firstInitialization = provider.InitializeAsync(EvaluationContext.Empty);
 
@@ -158,7 +372,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: true);
 
             using (var cancellation = new System.Threading.CancellationTokenSource(100))
             {
@@ -185,6 +399,53 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
         }
 
         [Fact(Timeout = 5000)]
+        public async Task ItDoesNotPublishPendingEventsAfterShutdown()
+        {
+            var dataSourceStatus = new Mock<IDataSourceStatusProvider>();
+            var client = MakeNotReadyClient(dataSourceStatus);
+            var provider = new Provider(client.Object, waitIndefinitely: true);
+            var initialization = provider.InitializeAsync(EvaluationContext.Empty);
+            dataSourceStatus.Raise(s => s.StatusChanged += null, dataSourceStatus.Object,
+                new DataSourceStatus { State = DataSourceState.Valid });
+            await initialization;
+
+            dataSourceStatus.Raise(s => s.StatusChanged += null, dataSourceStatus.Object,
+                new DataSourceStatus { State = DataSourceState.Interrupted });
+            var flagTracker = Mock.Get(client.Object.FlagTracker);
+            flagTracker.Raise(f => f.FlagChanged += null, flagTracker.Object, new FlagChangeEvent("flag"));
+
+            await provider.ShutdownAsync();
+
+            var reader = provider.GetEventChannel().Reader;
+            var buffered = await reader.ReadAsync() as ProviderEventPayload;
+            Assert.Equal(ProviderEventTypes.ProviderStale, buffered?.Type);
+            Assert.False(reader.TryRead(out _));
+        }
+
+        [Fact(Timeout = 5000)]
+        public async Task ItFailsInitializationIfTheDataSourceIsAlreadyOff()
+        {
+            var dataSourceStatus = new Mock<IDataSourceStatusProvider>();
+            var client = MakeNotReadyClient(dataSourceStatus);
+            client.SetupGet(c => c.Initialized).Returns(true);
+            dataSourceStatus.SetupGet(s => s.Status).Returns(new DataSourceStatus
+            {
+                State = DataSourceState.Off,
+                LastError = new DataSourceStatus.ErrorInfo
+                {
+                    Kind = DataSourceStatus.ErrorKind.Unknown,
+                    Message = "already off"
+                }
+            });
+            var provider = new Provider(client.Object, waitIndefinitely: false);
+
+            var exception = await Assert.ThrowsAsync<LaunchDarklyProviderInitException>(
+                () => provider.InitializeAsync(EvaluationContext.Empty));
+            Assert.Equal("already off", exception.Message);
+            Assert.False(provider.GetEventChannel().Reader.TryRead(out _));
+        }
+
+        [Fact(Timeout = 5000)]
         public async Task ItHandlesFailedInitialization()
         {
             var mockClient = new Mock<ILdClient>();
@@ -201,7 +462,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: true);
 
             // Setup a timer to indicate that the client has initialized after some amount of time.
             var completionTimer = new Timer(100);
@@ -255,7 +516,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             mock.Setup(l => l.BoolVariationDetail("flag-key",
                     _converter.ToLdContext(evaluationContext), false))
                 .Returns(new EvaluationDetail<bool>(true, 10, EvaluationReason.FallthroughReason));
-            var provider = new Provider(mock.Object);
+            var provider = new Provider(mock.Object, waitIndefinitely: false);
 
             var res = provider.ResolveBooleanValueAsync("flag-key", false, evaluationContext).Result;
             Assert.True(res.Value);
@@ -273,7 +534,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             mock.Setup(l => l.StringVariationDetail("flag-key",
                     _converter.ToLdContext(evaluationContext), "default"))
                 .Returns(new EvaluationDetail<string>("notDefault", 10, EvaluationReason.FallthroughReason));
-            var provider = new Provider(mock.Object);
+            var provider = new Provider(mock.Object, waitIndefinitely: false);
 
             var res = provider.ResolveStringValueAsync("flag-key", "default", evaluationContext).Result;
             Assert.Equal("notDefault", res.Value);
@@ -291,7 +552,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             mock.Setup(l => l.IntVariationDetail("flag-key",
                     _converter.ToLdContext(evaluationContext), 0))
                 .Returns(new EvaluationDetail<int>(1, 10, EvaluationReason.FallthroughReason));
-            var provider = new Provider(mock.Object);
+            var provider = new Provider(mock.Object, waitIndefinitely: false);
 
             var res = provider.ResolveIntegerValueAsync("flag-key", 0, evaluationContext).Result;
             Assert.Equal(1, res.Value);
@@ -309,7 +570,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             mock.Setup(l => l.DoubleVariationDetail("flag-key",
                     _converter.ToLdContext(evaluationContext), 0))
                 .Returns(new EvaluationDetail<double>(1.7, 10, EvaluationReason.FallthroughReason));
-            var provider = new Provider(mock.Object);
+            var provider = new Provider(mock.Object, waitIndefinitely: false);
 
             var res = provider.ResolveDoubleValueAsync("flag-key", 0, evaluationContext).Result;
             Assert.Equal(1.7, res.Value);
@@ -327,7 +588,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             mock.Setup(l => l.JsonVariationDetail("flag-key",
                     It.IsAny<Context>(), It.IsAny<LdValue>()))
                 .Returns(new EvaluationDetail<LdValue>(LdValue.Of("true"), 10, EvaluationReason.FallthroughReason));
-            var provider = new Provider(mock.Object);
+            var provider = new Provider(mock.Object, waitIndefinitely: false);
 
             var res = provider.ResolveStructureValueAsync("flag-key", new Value("false"), evaluationContext).Result;
             Assert.Equal("true", res.Value.AsString);
@@ -381,7 +642,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: false);
             await provider.InitializeAsync(EvaluationContext.Empty);
 
             mockDataSourceStatus.Raise(e => e.StatusChanged += null, mockDataSourceStatus.Object, status);
@@ -466,7 +727,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: false);
             await provider.InitializeAsync(EvaluationContext.Empty);
 
             mockDataSourceStatus.Raise(e => e.StatusChanged += null,
@@ -488,7 +749,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             mock.Setup(l => l.GetLogger())
                 .Returns(Components.NoLogging.Build(null).LogAdapter.Logger(null));
             mock.Setup(l => l.Track("event-key-123abc", _converter.ToLdContext(evaluationContext))).Verifiable();
-            var provider = new Provider(mock.Object);
+            var provider = new Provider(mock.Object, waitIndefinitely: false);
 
             provider.Track("event-key-123abc", evaluationContext);
 
@@ -505,7 +766,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             mock.Setup(l => l.GetLogger())
                 .Returns(Components.NoLogging.Build(null).LogAdapter.Logger(null));
             mock.Setup(l => l.Track("event-key-123abc", _converter.ToLdContext(evaluationContext), LdValue.Null, 99.77)).Verifiable();
-            var provider = new Provider(mock.Object);
+            var provider = new Provider(mock.Object, waitIndefinitely: false);
 
             provider.Track("event-key-123abc", evaluationContext, TrackingEventDetails.Builder().SetValue(99.77).Build());
 
@@ -522,7 +783,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             mock.Setup(l => l.GetLogger())
                 .Returns(Components.NoLogging.Build(null).LogAdapter.Logger(null));
             mock.Setup(l => l.Track("event-key-123abc", _converter.ToLdContext(evaluationContext), LdValue.BuildObject().Set("color", "red").Build())).Verifiable();
-            var provider = new Provider(mock.Object);
+            var provider = new Provider(mock.Object, waitIndefinitely: false);
 
             provider.Track("event-key-123abc", evaluationContext, TrackingEventDetails.Builder().Set("color", "red").Build());
 
@@ -539,7 +800,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             mock.Setup(l => l.GetLogger())
                 .Returns(Components.NoLogging.Build(null).LogAdapter.Logger(null));
             mock.Setup(l => l.Track("event-key-123abc", _converter.ToLdContext(evaluationContext), LdValue.BuildObject().Set("currency", "USD").Build(), 99.77)).Verifiable();
-            var provider = new Provider(mock.Object);
+            var provider = new Provider(mock.Object, waitIndefinitely: false);
 
             provider.Track("event-key-123abc", evaluationContext, TrackingEventDetails.Builder().SetValue(99.77).Set("currency", "USD").Build());
 
