@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using LaunchDarkly.Logging;
@@ -14,19 +16,30 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
             private ProviderStatus _providerStatus = ProviderStatus.NotReady;
             private string _statusMessage;
             private bool _startupWaitCanceled;
-            private readonly object _statusLock = new object();
             private readonly Channel<object> _eventChannel;
             private readonly string _providerName;
             private readonly Logger _logger;
             private readonly Func<bool> _initializationCompleted;
+            private readonly CancellationToken _shutdownToken;
 
             public StatusProvider(Channel<object> eventChannel, string providerName, Logger logger,
-                Func<bool> initializationCompleted)
+                Func<bool> initializationCompleted, CancellationToken shutdownToken)
             {
                 _eventChannel = eventChannel;
                 _providerName = providerName;
                 _logger = logger;
                 _initializationCompleted = initializationCompleted;
+                _shutdownToken = shutdownToken;
+            }
+
+            public void EmitConfigurationChanged(string key)
+            {
+                _ = SafeWrite(new ProviderEventPayload
+                {
+                    Type = ProviderEventTypes.ProviderConfigurationChanged,
+                    ProviderName = _providerName,
+                    FlagsChanged = new List<string> { key }
+                });
             }
 
             private void EmitProviderEvent(ProviderEventTypes type, string message)
@@ -46,20 +59,21 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
                     payload.ErrorType = ErrorType.General;
                 }
 
-                // Trigger the task do run, but don't wait for it. We wrap the exceptions inside SafeWrite,
-                // so we aren't going to have unexpected exceptions here.
-                Task.Run(() => SafeWrite(payload)).ConfigureAwait(false);
+                _ = SafeWrite(payload);
             }
 
             private async Task SafeWrite(ProviderEventPayload payload)
             {
                 try
                 {
-                    await _eventChannel.Writer.WriteAsync(payload).ConfigureAwait(false);
+                    await _eventChannel.Writer.WriteAsync(payload, _shutdownToken).ConfigureAwait(false);
                 }
-                catch(System.Exception e)
+                catch (OperationCanceledException) when (_shutdownToken.IsCancellationRequested)
                 {
-                    _logger.Warn($"Failed to send provider status event: {e.Message}");
+                }
+                catch (Exception e)
+                {
+                    _logger.Warn($"Failed to send provider event: {e.Message}");
                 }
             }
 
@@ -70,13 +84,10 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
             /// </summary>
             public void StartupWaitCanceled()
             {
-                lock (_statusLock)
+                _startupWaitCanceled = true;
+                if (_providerStatus != ProviderStatus.NotReady)
                 {
-                    _startupWaitCanceled = true;
-                    if (_providerStatus != ProviderStatus.NotReady)
-                    {
-                        EmitStatusEvent(_providerStatus, _statusMessage);
-                    }
+                    EmitStatusEvent(_providerStatus, _statusMessage);
                 }
             }
 
@@ -102,26 +113,23 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
 
             public void SetStatus(ProviderStatus status, string message = null)
             {
-                lock (_statusLock)
+                if (status == _providerStatus)
                 {
-                    if (status == _providerStatus)
-                    {
-                        return;
-                    }
-
-                    _providerStatus = status;
-                    _statusMessage = message;
-                    // The OpenFeature client will emit a ready or error event when initialization completes.
-                    // The status change which completes initialization is therefore not emitted here, to avoid
-                    // duplicating that event. Status changes after initialization has completed, including after it
-                    // has failed, or after the startup wait was canceled, are emitted.
-                    if (!_startupWaitCanceled && !_initializationCompleted())
-                    {
-                        return;
-                    }
-
-                    EmitStatusEvent(status, message);
+                    return;
                 }
+
+                _providerStatus = status;
+                _statusMessage = message;
+                // The OpenFeature client will emit a ready or error event when initialization completes.
+                // The status change which completes initialization is therefore not emitted here, to avoid
+                // duplicating that event. Status changes after initialization has completed, including after it
+                // has failed, or after the startup wait was canceled, are emitted.
+                if (!_startupWaitCanceled && !_initializationCompleted())
+                {
+                    return;
+                }
+
+                EmitStatusEvent(status, message);
             }
         }
     }

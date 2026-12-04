@@ -53,7 +53,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: true);
 
             // Setup a timer to indicate that the client has initialized after some amount of time.
             var completionTimer = new Timer(100);
@@ -97,7 +97,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: true);
 
             // Setup a timer to indicate that the client has failed initialization after some amount of time.
             var completionTimer = new Timer(100);
@@ -140,7 +140,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             var mockFlagTracker = new Mock<IFlagTracker>();
             mockClient.Setup(l => l.FlagTracker).Returns(mockFlagTracker.Object);
 
-            var provider = new Provider(mockClient.Object);
+            var provider = new Provider(mockClient.Object, waitIndefinitely: false);
             await Api.Instance.SetProviderAsync(provider);
 
             mockDataSourceStatus.Raise(e => e.StatusChanged += null,
