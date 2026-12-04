@@ -40,7 +40,6 @@ jobs:
         name: Get secrets
         with:
           aws_assume_role: ${{ vars.AWS_ROLE_ARN }}
-          ssm_parameter_pairs: '/production/common/releasing/nuget/api_key = NUGET_API_KEY'
 
       - name: Release Build
         uses: ./.github/actions/release-build
@@ -49,4 +48,5 @@ jobs:
         uses: ./.github/actions/publish
         with:
           dry_run: ${{ inputs.dry_run }}
+          nuget_user: ${{ vars.NUGET_USER }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
