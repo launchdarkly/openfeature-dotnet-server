@@ -170,7 +170,11 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
         {
             var dataSourceStatus = new Mock<IDataSourceStatusProvider>();
             var provider = new Provider(MakeNotReadyClient(dataSourceStatus).Object, waitIndefinitely: false);
-            var lastError = DataSourceStatus.ErrorInfo.FromHttpError(401);
+            var lastError = new DataSourceStatus.ErrorInfo
+            {
+                Kind = DataSourceStatus.ErrorKind.ErrorResponse,
+                StatusCode = 401
+            };
             dataSourceStatus.SetupGet(s => s.Status).Returns(new DataSourceStatus
             {
                 State = DataSourceState.Initializing,
@@ -184,7 +188,11 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             dataSourceStatus.Raise(e => e.StatusChanged += null, dataSourceStatus.Object, new DataSourceStatus
             {
                 State = DataSourceState.Off,
-                LastError = DataSourceStatus.ErrorInfo.FromException(new Exception("permanent failure"))
+                LastError = new DataSourceStatus.ErrorInfo
+                {
+                    Kind = DataSourceStatus.ErrorKind.Unknown,
+                    Message = "permanent failure"
+                }
             });
 
             var payload = await provider.GetEventChannel().Reader.ReadAsync() as ProviderEventPayload;
@@ -423,7 +431,11 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             dataSourceStatus.SetupGet(s => s.Status).Returns(new DataSourceStatus
             {
                 State = DataSourceState.Off,
-                LastError = DataSourceStatus.ErrorInfo.FromException(new Exception("already off"))
+                LastError = new DataSourceStatus.ErrorInfo
+                {
+                    Kind = DataSourceStatus.ErrorKind.Unknown,
+                    Message = "already off"
+                }
             });
             var provider = new Provider(client.Object, waitIndefinitely: false);
 
