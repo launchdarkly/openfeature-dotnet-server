@@ -73,15 +73,31 @@
 <h1 id="change-log">Change log</h1>
 
 <p>All notable changes to the LaunchDarkly OpenFeature provider for the Server-Side SDK for .NET will be documented in this file. This project adheres to <a href="http://semver.org">Semantic Versioning</a>.</p>
-<h2 id="232-2026-10-23"><a href="https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.3.1...2.3.2">2.3.2</a> (2026-10-23)</h2>
+<h2 id="300-2026-11-30"><a href="https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.3.3...3.0.0">3.0.0</a> (2026-11-30)</h2>
+<h3 id="-breaking-changes">⚠ BREAKING CHANGES</h3>
+<ul>
+<li>Disabled and directly targeted evaluations now return <code>DISABLED</code> and <code>TARGETING_MATCH</code> in <code>ResolutionDetails.Reason</code> instead of <code>OFF</code> and <code>TARGET_MATCH</code>. Applications and hooks comparing the previous strings must update their comparisons.</li>
+</ul>
 <h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li>Align evaluation reason and error mappings with OFP (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/79">#79</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/6b9e0038f1c4f38baefebd390bb0c4e7ddef99c7">6b9e003</a>)</li>
+</ul>
+<h2 id="233-2026-11-18"><a href="https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.3.2...2.3.3">2.3.3</a> (2026-11-18)</h2>
+<h3 id="bug-fixes-1">Bug Fixes</h3>
+<ul>
+<li>Ignore nested kind attributes in multi-kind contexts (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/84">#84</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/e1715b5ad50f9dc2309a4cfed896b53026bfcd39">e1715b5</a>)</li>
+<li>Log invalid context kinds at error level (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/81">#81</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/43e1f948c0a920464c8de61215867d2ab940ccdb">43e1f94</a>)</li>
+<li>Preserve UTC instants when converting date values (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/80">#80</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/75921027db7f6835616dcd9b8a2e8e6b4a0b4245">7592102</a>)</li>
+</ul>
+<h2 id="232-2026-10-23"><a href="https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.3.1...2.3.2">2.3.2</a> (2026-10-23)</h2>
+<h3 id="bug-fixes-2">Bug Fixes</h3>
 <ul>
 <li>Honor the cancellation token when waiting for initialization (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/72">#72</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/0e6432dc53adb9a91b471932d4c640d34587267c">0e6432d</a>)</li>
 <li>Include an error type in provider error events (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/73">#73</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/4f64d9cfcef5ee373682460c695eb34b89962a97">4f64d9c</a>)</li>
 <li>Include the last data source error in provider error and stale events (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/74">#74</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/8c23f973c9bf21838b3ce6a2d101e1c5019a8738">8c23f97</a>)</li>
 </ul>
 <h2 id="231-2026-10-02"><a href="https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.3.0...2.3.1">2.3.1</a> (2026-10-02)</h2>
-<h3 id="bug-fixes-1">Bug Fixes</h3>
+<h3 id="bug-fixes-3">Bug Fixes</h3>
 <ul>
 <li>Ignore non-string and empty keys in evaluation context conversion (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/69">#69</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/3623bffa0d645008220815c378edf4dd3c8ab226">3623bff</a>)</li>
 </ul>
@@ -95,17 +111,17 @@
 <ul>
 <li>Stop waiting for initialization after the configured start wait time (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/60">#60</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/86e3d2720790dc0d9efa2971ab9e742d7cea75cd">86e3d27</a>)</li>
 </ul>
-<h3 id="bug-fixes-2">Bug Fixes</h3>
+<h3 id="bug-fixes-4">Bug Fixes</h3>
 <ul>
 <li>Do not report a permanent data source failure as fatal (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/59">#59</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/ed2993513380a06043cb1d32554266c54ed26720">ed29935</a>)</li>
 </ul>
 <h2 id="212-2026-01-08"><a href="https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.1.1...2.1.2">2.1.2</a> (2026-01-08)</h2>
-<h3 id="bug-fixes-3">Bug Fixes</h3>
+<h3 id="bug-fixes-5">Bug Fixes</h3>
 <ul>
 <li>Remove direct dependency on LaunchDarkly.InternalSdk (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/51">#51</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/ec6a02a3d3757192ffb8ebeca6aca5bd95c1779b">ec6a02a</a>)</li>
 </ul>
 <h2 id="211-2025-05-13"><a href="https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.1.0...2.1.1">2.1.1</a> (2025-05-13)</h2>
-<h3 id="bug-fixes-4">Bug Fixes</h3>
+<h3 id="bug-fixes-6">Bug Fixes</h3>
 <ul>
 <li>Enable all build targets in Nuget package (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/45">#45</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/b552adbdf060aebcaad1083cd0e003b5f61312b2">b552adb</a>)</li>
 </ul>
@@ -116,7 +132,7 @@
 <li>Bump minimum OpenFeature SDK version to 2.2. (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/a6278a40f262538c5a4bc18ccc6cf6bd35054a11">a6278a4</a>)</li>
 </ul>
 <h2 id="200-2024-08-26"><a href="https://github.com/launchdarkly/openfeature-dotnet-server/compare/1.0.0...2.0.0">2.0.0</a> (2024-08-26)</h2>
-<h3 id="-breaking-changes">⚠ BREAKING CHANGES</h3>
+<h3 id="-breaking-changes-1">⚠ BREAKING CHANGES</h3>
 <ul>
 <li>Support version 2.0 of the OpenFeature SDK. (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/38">#38</a>)</li>
 </ul>
@@ -125,7 +141,7 @@
 <li>Support version 2.0 of the OpenFeature SDK. (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/38">#38</a>) (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/commit/1ebe21c8f85aa53f6af45e2331d7a77ca7b089d3">1ebe21c</a>)</li>
 </ul>
 <h2 id="100-2024-06-07"><a href="https://github.com/launchdarkly/openfeature-dotnet-server/compare/0.8.0...1.0.0">1.0.0</a> (2024-06-07)</h2>
-<h3 id="-breaking-changes-1">⚠ BREAKING CHANGES</h3>
+<h3 id="-breaking-changes-2">⚠ BREAKING CHANGES</h3>
 <ul>
 <li>1.0.0 release. (<a href="https://github.com/launchdarkly/openfeature-dotnet-server/issues/35">#35</a>)</li>
 </ul>
