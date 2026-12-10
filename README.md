@@ -208,6 +208,8 @@ var provider = new Provider(config, Timeout.InfiniteTimeSpan);
 
 If you previously combined `StartWaitTime(TimeSpan.Zero)` with `await SetProviderAsync` to wait for readiness asynchronously, switch to `Timeout.InfiniteTimeSpan`. A zero wait now returns immediately even when the client is not ready, and evaluations can return defaults until it is ready.
 
+OpenFeature records the initialization outcome separately from data source events. If the data source changes state at the same time, the initialization outcome can overwrite the newer status. This can leave OpenFeature reporting `ERROR` after the data source becomes valid, or `READY` after it becomes interrupted or goes off, until a later status event updates it.
+
 #### Provider Shutdown
 
 This provider cannot be re-initialized after being shutdown. This will not impact typical usage, as the LaunchDarkly provider will be set once and used throughout the execution of the application. If you remove the LaunchDarkly Provider, by replacing the default provider or any named providers aliased to the LaunchDarkly provider, then you must create a new provider instance.

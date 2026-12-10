@@ -37,6 +37,13 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             Assert.Equal("LaunchDarkly.OpenFeature.ServerProvider", provider.GetMetadata().Name);
         }
 
+        [Fact]
+        public void ItRejectsNullConfiguration()
+        {
+            Assert.Throws<ArgumentNullException>("config", () => new Provider((Configuration)null));
+            Assert.Throws<ArgumentNullException>("config", () => new Provider(null, TimeSpan.Zero));
+        }
+
         [Fact(Timeout = 5000)]
         public async Task ItHandlesValidInitializationWhenClientIsImmediatelyReady()
         {

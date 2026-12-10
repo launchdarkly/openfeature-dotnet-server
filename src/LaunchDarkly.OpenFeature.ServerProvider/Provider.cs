@@ -56,12 +56,17 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
             _statusProvider = new StatusProvider(EventChannel, _metadata.Name, _logger,
                 () => _initCompletion.Task.IsCompleted, _shutdown.Token);
             _contextConverter = new EvalContextConverter(_logger);
+            // A canceled caller can stop awaiting initialization before it faults.
+            _ = _initCompletion.Task.ContinueWith(task => { _ = task.Exception; }, CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
         }
 
         /// <summary>
         ///  Construct a new instance of the provider with the given configuration.
         /// </summary>
         /// <param name="config">A client configuration object. An infinite start wait only waits during initialization.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="config"/> is null.</exception>
         /// <exception cref="ArgumentOutOfRangeException">The configured start wait is invalid.</exception>
         public Provider(Configuration config)
             : this(config, config?.StartWaitTime ?? throw new ArgumentNullException(nameof(config)), nameof(config))
@@ -81,12 +86,14 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
         /// <see cref="TimeSpan.Zero"/> waits nowhere, so initialization fails unless the client is already ready and
         /// the application learns when it becomes usable from provider events.
         /// <see cref="Timeout.InfiniteTimeSpan"/> waits indefinitely: nothing is waited for during construction, and
-        /// initialization does not complete until the data source becomes valid or fails permanently.
+        /// initialization waits until the data source becomes valid, fails permanently, or the provider is shut down.
+        /// A caller can cancel its wait by passing a cancellation token to <see cref="InitializeAsync"/>.
         /// </para>
         /// </remarks>
         /// <param name="config">A client configuration object</param>
         /// <param name="startWait">How long to wait for the client to become ready, from zero to
         /// <see cref="int.MaxValue"/> milliseconds, or <see cref="Timeout.InfiniteTimeSpan"/> to wait indefinitely.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="config"/> is null.</exception>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="startWait"/> is outside the allowed range.</exception>
         public Provider(Configuration config, TimeSpan startWait)
             : this(config, startWait, nameof(startWait))
@@ -128,6 +135,11 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
 
         private static Configuration WrapConfig(Configuration config, TimeSpan startWait, string waitParameterName)
         {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
             if (startWait == Timeout.InfiniteTimeSpan)
             {
                 startWait = TimeSpan.Zero;
