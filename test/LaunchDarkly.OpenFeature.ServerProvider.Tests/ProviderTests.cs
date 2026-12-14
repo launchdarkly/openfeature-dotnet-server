@@ -282,6 +282,30 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
         }
 
         [Fact(Timeout = 5000)]
+        public async Task ItInitializesWhenTheDataSourceBecameValidBeforeTheClientReportedInitialized()
+        {
+            var start = new TaskCompletionSource<bool>();
+            var config = MakePendingConfiguration(new LogCapture(), start.Task, TimeSpan.Zero,
+                onBuild: context => Assert.True(context.DataSourceUpdates.Init(
+                    DataStoreTypes.FullDataSet<DataStoreTypes.ItemDescriptor>.Empty())));
+            var provider = new Provider(config);
+            try
+            {
+                Assert.False(provider.GetClient().Initialized);
+                Assert.Equal(DataSourceState.Valid, provider.GetClient().DataSourceStatusProvider.Status.State);
+
+                var initialization = provider.InitializeAsync(EvaluationContext.Empty);
+                Assert.True(initialization.IsCompleted);
+                await initialization;
+                Assert.False(provider.GetEventChannel().Reader.TryRead(out _));
+            }
+            finally
+            {
+                await provider.ShutdownAsync();
+            }
+        }
+
+        [Fact(Timeout = 5000)]
         public async Task ItPassesTheConfiguredInfiniteStartWaitThroughToTheClient()
         {
             var logs = new LogCapture();

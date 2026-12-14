@@ -222,8 +222,8 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
                     {
                         HandleStatusChange(dataSourceStatus);
                     }
-                    else if (!_useLegacyInitialization &&
-                        (_client.Initialized || dataSourceStatus.State == DataSourceState.Valid))
+                    else if ((!_useLegacyInitialization && _client.Initialized) ||
+                        dataSourceStatus.State == DataSourceState.Valid)
                     {
                         CompleteInitialization();
                     }
