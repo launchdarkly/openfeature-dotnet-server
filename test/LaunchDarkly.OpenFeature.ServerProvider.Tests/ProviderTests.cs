@@ -229,17 +229,13 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
             }
         }
 
-        [Theory(Timeout = 5000)]
-        [InlineData(true)]
-        [InlineData(false)]
-        public async Task ItAppliesAnInfiniteStartWaitWithoutBlockingConstruction(bool explicitStartWait)
+        [Fact(Timeout = 5000)]
+        public async Task ItAppliesAnInfiniteStartWaitWithoutBlockingConstruction()
         {
             var logCapture = new LogCapture();
             var start = new TaskCompletionSource<bool>();
-            var config = MakePendingConfiguration(logCapture, start.Task, explicitStartWait ? TimeSpan.FromSeconds(10) : Timeout.InfiniteTimeSpan);
-            var construction = Task.Run(() => explicitStartWait
-                ? new Provider(config, Timeout.InfiniteTimeSpan)
-                : new Provider(config));
+            var config = MakePendingConfiguration(logCapture, start.Task);
+            var construction = Task.Run(() => new Provider(config, Timeout.InfiniteTimeSpan));
             try
             {
                 Assert.Same(construction, await Task.WhenAny(construction, Task.Delay(2000)));
@@ -259,6 +255,72 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
         }
 
         [Theory(Timeout = 5000)]
+        [InlineData(50)]
+        [InlineData(0)]
+        public async Task ItKeepsWaitingForReadinessAfterTheConfiguredStartWait(int milliseconds)
+        {
+            var logs = new LogCapture();
+            var start = new TaskCompletionSource<bool>();
+            IDataSourceUpdates updates = null;
+            var config = MakePendingConfiguration(logs, start.Task, TimeSpan.FromMilliseconds(milliseconds),
+                context => updates = context.DataSourceUpdates);
+            var provider = new Provider(config);
+            try
+            {
+                Assert.Contains(logs.GetMessageStrings(), message =>
+                    message.Contains($"Waiting up to {milliseconds} milliseconds"));
+                var initialization = provider.InitializeAsync(EvaluationContext.Empty);
+                Assert.False(initialization.IsCompleted);
+
+                updates.UpdateStatus(DataSourceState.Valid, null);
+                await initialization;
+            }
+            finally
+            {
+                await provider.ShutdownAsync();
+            }
+        }
+
+        [Fact(Timeout = 5000)]
+        public async Task ItInitializesWhenTheDataSourceBecameValidBeforeTheClientReportedInitialized()
+        {
+            var start = new TaskCompletionSource<bool>();
+            var config = MakePendingConfiguration(new LogCapture(), start.Task, TimeSpan.Zero,
+                onBuild: context => Assert.True(context.DataSourceUpdates.Init(
+                    DataStoreTypes.FullDataSet<DataStoreTypes.ItemDescriptor>.Empty())));
+            var provider = new Provider(config);
+            try
+            {
+                Assert.False(provider.GetClient().Initialized);
+                Assert.Equal(DataSourceState.Valid, provider.GetClient().DataSourceStatusProvider.Status.State);
+
+                var initialization = provider.InitializeAsync(EvaluationContext.Empty);
+                Assert.True(initialization.IsCompleted);
+                await initialization;
+                Assert.False(provider.GetEventChannel().Reader.TryRead(out _));
+            }
+            finally
+            {
+                await provider.ShutdownAsync();
+            }
+        }
+
+        [Fact(Timeout = 5000)]
+        public async Task ItPassesTheConfiguredInfiniteStartWaitThroughToTheClient()
+        {
+            var logs = new LogCapture();
+            var provider = new Provider(MakePendingConfiguration(logs, Task.FromResult(true), Timeout.InfiniteTimeSpan));
+            try
+            {
+                Assert.Contains(logs.GetMessageStrings(), message => message.Contains("Waiting up to -1 milliseconds"));
+            }
+            finally
+            {
+                await provider.ShutdownAsync();
+            }
+        }
+
+        [Theory(Timeout = 5000)]
         [InlineData(-5 * TimeSpan.TicksPerSecond)]
         [InlineData(-15000L)]
         [InlineData(-1L)]
@@ -272,15 +334,18 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
                 .Events(Components.NoEvents).Build();
 
             Assert.Throws<ArgumentOutOfRangeException>("startWait", () => new Provider(config, startWait));
-            Assert.Throws<ArgumentOutOfRangeException>("config", () => new Provider(config));
         }
 
-        private static Configuration MakePendingConfiguration(LogCapture logs, Task<bool> start, TimeSpan? startWait = null)
+        private static Configuration MakePendingConfiguration(LogCapture logs, Task<bool> start,
+            TimeSpan? startWait = null, Action<LdClientContext> onBuild = null, bool initialized = false)
         {
             var source = new Mock<IDataSource>();
             source.Setup(s => s.Start()).Returns(start);
+            source.SetupGet(s => s.Initialized).Returns(initialized);
             var factory = new Mock<IComponentConfigurer<IDataSource>>();
-            factory.Setup(f => f.Build(It.IsAny<LdClientContext>())).Returns(source.Object);
+            factory.Setup(f => f.Build(It.IsAny<LdClientContext>()))
+                .Callback<LdClientContext>(context => onBuild?.Invoke(context))
+                .Returns(source.Object);
             return Configuration.Builder("")
                 .DataSource(factory.Object)
                 .Events(Components.NoEvents)
@@ -450,6 +515,32 @@ namespace LaunchDarkly.OpenFeature.ServerProvider.Tests
                 () => provider.InitializeAsync(EvaluationContext.Empty));
             Assert.Equal("already off", exception.Message);
             Assert.False(provider.GetEventChannel().Reader.TryRead(out _));
+        }
+
+        [Fact(Timeout = 5000)]
+        public async Task ItSucceedsAndReportsAnErrorForAnAlreadyInitializedLegacyClientThatIsOff()
+        {
+            var error = new DataSourceStatus.ErrorInfo
+            {
+                Kind = DataSourceStatus.ErrorKind.Unknown,
+                Message = "already off"
+            };
+            var config = MakePendingConfiguration(new LogCapture(), Task.FromResult(true),
+                onBuild: context => context.DataSourceUpdates.UpdateStatus(DataSourceState.Off, error),
+                initialized: true);
+            var provider = new Provider(config);
+            try
+            {
+                await provider.InitializeAsync(EvaluationContext.Empty);
+
+                var payload = await provider.GetEventChannel().Reader.ReadAsync() as ProviderEventPayload;
+                Assert.Equal(ProviderEventTypes.ProviderError, payload?.Type);
+                Assert.Equal(error.Message, payload?.Message);
+            }
+            finally
+            {
+                await provider.ShutdownAsync();
+            }
         }
 
         [Fact(Timeout = 5000)]
