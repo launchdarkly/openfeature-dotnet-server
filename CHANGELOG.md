@@ -2,6 +2,18 @@
 
 All notable changes to the LaunchDarkly OpenFeature provider for the Server-Side SDK for .NET will be documented in this file. This project adheres to [Semantic Versioning](http://semver.org).
 
+## [3.1.0](https://github.com/launchdarkly/openfeature-dotnet-server/compare/3.0.0...3.1.0) (2026-12-17)
+
+
+### Features
+
+* Add a start wait time option for initialization ([4ad7763](https://github.com/launchdarkly/openfeature-dotnet-server/commit/4ad7763ff53fa73482c70877902a3b81070a1bf1))
+
+
+### Bug Fixes
+
+* Keep the previous initialization behavior for Provider(Configuration) ([#95](https://github.com/launchdarkly/openfeature-dotnet-server/issues/95)) ([6e6765a](https://github.com/launchdarkly/openfeature-dotnet-server/commit/6e6765a0d9eded7f97fcec97787ab9587ea3caf1))
+
 ## [3.0.0](https://github.com/launchdarkly/openfeature-dotnet-server/compare/2.3.3...3.0.0) (2026-11-30)
 
 
