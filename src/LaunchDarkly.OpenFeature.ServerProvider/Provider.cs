@@ -36,6 +36,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
         private readonly CancellationTokenSource _shutdown = new CancellationTokenSource();
         private bool _initializeCalled;
         private readonly bool _waitIndefinitely;
+        private readonly bool _useLegacyInitialization;
 
         // There is no support for void task completion, so we use bool as a dummy result type.
         private readonly TaskCompletionSource<bool> _initCompletion =
@@ -48,10 +49,11 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
         private const string ProviderNotReadyMessage =
             "the LaunchDarkly client did not become ready within the start wait time";
 
-        internal Provider(ILdClient client, bool waitIndefinitely)
+        internal Provider(ILdClient client, bool waitIndefinitely, bool useLegacyInitialization = false)
         {
             _client = client;
             _waitIndefinitely = waitIndefinitely;
+            _useLegacyInitialization = useLegacyInitialization;
             _logger = _client.GetLogger().SubLogger(NameSpace);
             _statusProvider = new StatusProvider(EventChannel, _metadata.Name, _logger,
                 () => _initCompletion.Task.IsCompleted, _shutdown.Token);
@@ -65,11 +67,14 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
         /// <summary>
         ///  Construct a new instance of the provider with the given configuration.
         /// </summary>
-        /// <param name="config">A client configuration object. An infinite start wait only waits during initialization.</param>
+        /// <remarks>
+        /// The configured start wait applies only to LaunchDarkly client construction. If the client is still
+        /// starting, <see cref="InitializeAsync"/> continues waiting for readiness or permanent failure.
+        /// </remarks>
+        /// <param name="config">A client configuration object.</param>
         /// <exception cref="ArgumentNullException"><paramref name="config"/> is null.</exception>
-        /// <exception cref="ArgumentOutOfRangeException">The configured start wait is invalid.</exception>
         public Provider(Configuration config)
-            : this(config, config?.StartWaitTime ?? throw new ArgumentNullException(nameof(config)), nameof(config))
+            : this(new LdClient(WrapConfig(config)), waitIndefinitely: true, useLegacyInitialization: true)
         {
         }
 
@@ -96,13 +101,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
         /// <exception cref="ArgumentNullException"><paramref name="config"/> is null.</exception>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="startWait"/> is outside the allowed range.</exception>
         public Provider(Configuration config, TimeSpan startWait)
-            : this(config, startWait, nameof(startWait))
-        {
-        }
-
-        private Provider(Configuration config, TimeSpan startWait, string waitParameterName)
-            : this(new LdClient(WrapConfig(config, startWait, waitParameterName)),
-                startWait == Timeout.InfiniteTimeSpan)
+            : this(new LdClient(WrapConfig(config, startWait)), waitIndefinitely: startWait == Timeout.InfiniteTimeSpan)
         {
         }
 
@@ -133,28 +132,32 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
             return _client;
         }
 
-        private static Configuration WrapConfig(Configuration config, TimeSpan startWait, string waitParameterName)
+        private static Configuration WrapConfig(Configuration config, TimeSpan? startWait = null)
         {
             if (config == null)
             {
                 throw new ArgumentNullException(nameof(config));
             }
 
-            if (startWait == Timeout.InfiniteTimeSpan)
+            var builder = Configuration.Builder(config)
+                .WrapperInfo(Components.WrapperInfo().Name("open-feature-dotnet-server")
+                    .Version(typeof(Provider).Assembly.GetName().Version.ToString()));
+            if (startWait.HasValue)
             {
-                startWait = TimeSpan.Zero;
-            }
-            else if (startWait < TimeSpan.Zero || startWait > TimeSpan.FromMilliseconds(int.MaxValue))
-            {
-                throw new ArgumentOutOfRangeException(waitParameterName, startWait,
-                    "Start wait must be between zero and int.MaxValue milliseconds, or Timeout.InfiniteTimeSpan.");
+                if (startWait == Timeout.InfiniteTimeSpan)
+                {
+                    startWait = TimeSpan.Zero;
+                }
+                else if (startWait < TimeSpan.Zero || startWait > TimeSpan.FromMilliseconds(int.MaxValue))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(startWait), startWait,
+                        "Start wait must be between zero and int.MaxValue milliseconds, or Timeout.InfiniteTimeSpan.");
+                }
+
+                builder.StartWaitTime(startWait.Value);
             }
 
-            return Configuration.Builder(config)
-                .StartWaitTime(startWait)
-                .WrapperInfo(Components.WrapperInfo().Name("open-feature-dotnet-server")
-                    .Version(typeof(Provider).Assembly.GetName().Version.ToString()))
-                .Build();
+            return builder.Build();
         }
 
         #region FeatureProvider Implementation
@@ -209,15 +212,20 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
                     _client.DataSourceStatusProvider.StatusChanged += StatusChangeHandler;
 
                     // Subscribe before reading the status so that we do not miss a transition.
+                    if (_useLegacyInitialization && _client.Initialized)
+                    {
+                        CompleteInitialization();
+                    }
+
                     var dataSourceStatus = _client.DataSourceStatusProvider.Status;
                     if (dataSourceStatus.State == DataSourceState.Off)
                     {
                         HandleStatusChange(dataSourceStatus);
                     }
-                    else if (_client.Initialized || dataSourceStatus.State == DataSourceState.Valid)
+                    else if ((!_useLegacyInitialization && _client.Initialized) ||
+                        dataSourceStatus.State == DataSourceState.Valid)
                     {
-                        _statusProvider.SetStatus(ProviderStatus.Ready);
-                        _initCompletion.TrySetResult(true);
+                        CompleteInitialization();
                     }
                     else if (!_waitIndefinitely)
                     {
@@ -228,6 +236,12 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
             }
 
             return WaitForInitializationAsync(cancellationToken);
+        }
+
+        private void CompleteInitialization()
+        {
+            _statusProvider.SetStatus(ProviderStatus.Ready);
+            _initCompletion.TrySetResult(true);
         }
 
         private async Task WaitForInitializationAsync(CancellationToken cancellationToken)
@@ -312,8 +326,7 @@ namespace LaunchDarkly.OpenFeature.ServerProvider
                 case DataSourceState.Initializing:
                     break;
                 case DataSourceState.Valid:
-                    _statusProvider.SetStatus(ProviderStatus.Ready);
-                    _initCompletion.TrySetResult(true);
+                    CompleteInitialization();
                     break;
                 case DataSourceState.Interrupted:
                     // The "ProviderStatus.Error" state says it is unable to evaluate flags. We can always evaluate
