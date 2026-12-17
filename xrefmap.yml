@@ -2544,6 +2544,15 @@ references:
   fullName.vb: LaunchDarkly.OpenFeature.ServerProvider.Provider.New(LaunchDarkly.Sdk.Server.Configuration)
   nameWithType: Provider.Provider(Configuration)
   nameWithType.vb: Provider.New(Configuration)
+- uid: LaunchDarkly.OpenFeature.ServerProvider.Provider.#ctor(LaunchDarkly.Sdk.Server.Configuration,System.TimeSpan)
+  name: Provider(Configuration, TimeSpan)
+  href: api/LaunchDarkly.OpenFeature.ServerProvider.Provider.html#LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_LaunchDarkly_Sdk_Server_Configuration_System_TimeSpan_
+  commentId: M:LaunchDarkly.OpenFeature.ServerProvider.Provider.#ctor(LaunchDarkly.Sdk.Server.Configuration,System.TimeSpan)
+  name.vb: New(Configuration, TimeSpan)
+  fullName: LaunchDarkly.OpenFeature.ServerProvider.Provider.Provider(LaunchDarkly.Sdk.Server.Configuration, System.TimeSpan)
+  fullName.vb: LaunchDarkly.OpenFeature.ServerProvider.Provider.New(LaunchDarkly.Sdk.Server.Configuration, System.TimeSpan)
+  nameWithType: Provider.Provider(Configuration, TimeSpan)
+  nameWithType.vb: Provider.New(Configuration, TimeSpan)
 - uid: LaunchDarkly.OpenFeature.ServerProvider.Provider.#ctor(System.String)
   name: Provider(string)
   href: api/LaunchDarkly.OpenFeature.ServerProvider.Provider.html#LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_System_String_

@@ -136,7 +136,7 @@ with OpenFeature.</p>
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_LaunchDarkly_Sdk_Server_Configuration_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.%23ctor(LaunchDarkly.Sdk.Server.Configuration)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L56">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L76">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.#ctor*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_LaunchDarkly_Sdk_Server_Configuration_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.#ctor(LaunchDarkly.Sdk.Server.Configuration)">Provider(Configuration)</h4>
@@ -160,7 +160,103 @@ with OpenFeature.</p>
       <tr>
         <td><a class="xref" href="LaunchDarkly.Sdk.Server.Configuration.html">Configuration</a></td>
         <td><span class="parametername">config</span></td>
+        <td><p>A client configuration object.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 id="LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_LaunchDarkly_Sdk_Server_Configuration__remarks">Remarks</h5>
+  <div class="markdown level1 remarks"><p>The configured start wait applies only to LaunchDarkly client construction. If the client is still
+starting, <a class="xref" href="LaunchDarkly.OpenFeature.ServerProvider.Provider.html#LaunchDarkly_OpenFeature_ServerProvider_Provider_InitializeAsync_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_">InitializeAsync(EvaluationContext, CancellationToken)</a> continues waiting for readiness or permanent failure.</p>
+</div>
+  <h5 class="exceptions">Exceptions</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Condition</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentnullexception">ArgumentNullException</a></td>
+        <td><p><code class="paramref">config</code> is null.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_LaunchDarkly_Sdk_Server_Configuration_System_TimeSpan_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.%23ctor(LaunchDarkly.Sdk.Server.Configuration%2CSystem.TimeSpan)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L103">View Source</a>
+  </span>
+  <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.#ctor*"></a>
+  <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_LaunchDarkly_Sdk_Server_Configuration_System_TimeSpan_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.#ctor(LaunchDarkly.Sdk.Server.Configuration,System.TimeSpan)">Provider(Configuration, TimeSpan)</h4>
+  <div class="markdown level1 summary"><p>Construct a new instance of the provider with the given configuration and start wait time.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Provider(Configuration config, TimeSpan startWait)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="LaunchDarkly.Sdk.Server.Configuration.html">Configuration</a></td>
+        <td><span class="parametername">config</span></td>
         <td><p>A client configuration object</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></td>
+        <td><span class="parametername">startWait</span></td>
+        <td><p>How long to wait for the client to become ready, from zero to
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32.maxvalue">MaxValue</a> milliseconds, or <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.timeout.infinitetimespan">InfiniteTimeSpan</a> to wait indefinitely.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 id="LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_LaunchDarkly_Sdk_Server_Configuration_System_TimeSpan__remarks">Remarks</h5>
+  <div class="markdown level1 remarks"><p>
+The start wait time replaces the one configured with <code>StartWaitTime</code> and bounds the whole of
+initialization: the LaunchDarkly client waits for up to that long while it is constructed, and
+<a class="xref" href="LaunchDarkly.OpenFeature.ServerProvider.Provider.html#LaunchDarkly_OpenFeature_ServerProvider_Provider_InitializeAsync_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_">InitializeAsync(EvaluationContext, CancellationToken)</a> then reports whether it became ready.
+</p>
+<p>
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan.zero">Zero</a> waits nowhere, so initialization fails unless the client is already ready and
+the application learns when it becomes usable from provider events.
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.timeout.infinitetimespan">InfiniteTimeSpan</a> waits indefinitely: nothing is waited for during construction, and
+initialization waits until the data source becomes valid, fails permanently, or the provider is shut down.
+A caller can cancel its wait by passing a cancellation token to <a class="xref" href="LaunchDarkly.OpenFeature.ServerProvider.Provider.html#LaunchDarkly_OpenFeature_ServerProvider_Provider_InitializeAsync_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_">InitializeAsync(EvaluationContext, CancellationToken)</a>.
+</p>
+</div>
+  <h5 class="exceptions">Exceptions</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Condition</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentnullexception">ArgumentNullException</a></td>
+        <td><p><code class="paramref">config</code> is null.</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></td>
+        <td><p><code class="paramref">startWait</code> is outside the allowed range.</p>
 </td>
       </tr>
     </tbody>
@@ -170,7 +266,7 @@ with OpenFeature.</p>
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_System_String_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.%23ctor(System.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L64">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L112">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.#ctor*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider__ctor_System_String_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.#ctor(System.String)">Provider(string)</h4>
@@ -206,7 +302,7 @@ with OpenFeature.</p>
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_GetClient.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.GetClient%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L82">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L130">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_GetClient_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.GetClient*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_GetClient" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.GetClient">GetClient()</h4>
@@ -248,7 +344,7 @@ For instance using migration flags.
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_GetMetadata.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.GetMetadata%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L98">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L166">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_GetMetadata_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.GetMetadata*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_GetMetadata" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.GetMetadata">GetMetadata()</h4>
@@ -282,7 +378,7 @@ For instance using migration flags.
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_InitializeAsync_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.InitializeAsync(OpenFeature.Model.EvaluationContext%2CSystem.Threading.CancellationToken)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L131">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L199">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_InitializeAsync_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.InitializeAsync*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_InitializeAsync_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.InitializeAsync(OpenFeature.Model.EvaluationContext,System.Threading.CancellationToken)">InitializeAsync(EvaluationContext, CancellationToken)</h4>
@@ -349,7 +445,7 @@ Providers not implementing this method will be considered ready immediately.
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveBooleanValueAsync_System_String_System_Boolean_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveBooleanValueAsync(System.String%2CSystem.Boolean%2COpenFeature.Model.EvaluationContext%2CSystem.Threading.CancellationToken)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L101">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L169">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveBooleanValueAsync_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveBooleanValueAsync*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveBooleanValueAsync_System_String_System_Boolean_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveBooleanValueAsync(System.String,System.Boolean,OpenFeature.Model.EvaluationContext,System.Threading.CancellationToken)">ResolveBooleanValueAsync(string, bool, EvaluationContext, CancellationToken)</h4>
@@ -419,7 +515,7 @@ Providers not implementing this method will be considered ready immediately.
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveDoubleValueAsync_System_String_System_Double_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveDoubleValueAsync(System.String%2CSystem.Double%2COpenFeature.Model.EvaluationContext%2CSystem.Threading.CancellationToken)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L119">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L187">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveDoubleValueAsync_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveDoubleValueAsync*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveDoubleValueAsync_System_String_System_Double_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveDoubleValueAsync(System.String,System.Double,OpenFeature.Model.EvaluationContext,System.Threading.CancellationToken)">ResolveDoubleValueAsync(string, double, EvaluationContext, CancellationToken)</h4>
@@ -489,7 +585,7 @@ Providers not implementing this method will be considered ready immediately.
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveIntegerValueAsync_System_String_System_Int32_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveIntegerValueAsync(System.String%2CSystem.Int32%2COpenFeature.Model.EvaluationContext%2CSystem.Threading.CancellationToken)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L113">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L181">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveIntegerValueAsync_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveIntegerValueAsync*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveIntegerValueAsync_System_String_System_Int32_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveIntegerValueAsync(System.String,System.Int32,OpenFeature.Model.EvaluationContext,System.Threading.CancellationToken)">ResolveIntegerValueAsync(string, int, EvaluationContext, CancellationToken)</h4>
@@ -559,7 +655,7 @@ Providers not implementing this method will be considered ready immediately.
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveStringValueAsync_System_String_System_String_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveStringValueAsync(System.String%2CSystem.String%2COpenFeature.Model.EvaluationContext%2CSystem.Threading.CancellationToken)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L107">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L175">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveStringValueAsync_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveStringValueAsync*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveStringValueAsync_System_String_System_String_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveStringValueAsync(System.String,System.String,OpenFeature.Model.EvaluationContext,System.Threading.CancellationToken)">ResolveStringValueAsync(string, string, EvaluationContext, CancellationToken)</h4>
@@ -629,7 +725,7 @@ Providers not implementing this method will be considered ready immediately.
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveStructureValueAsync_System_String_OpenFeature_Model_Value_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveStructureValueAsync(System.String%2COpenFeature.Model.Value%2COpenFeature.Model.EvaluationContext%2CSystem.Threading.CancellationToken)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L125">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L193">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveStructureValueAsync_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveStructureValueAsync*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ResolveStructureValueAsync_System_String_OpenFeature_Model_Value_OpenFeature_Model_EvaluationContext_System_Threading_CancellationToken_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ResolveStructureValueAsync(System.String,OpenFeature.Model.Value,OpenFeature.Model.EvaluationContext,System.Threading.CancellationToken)">ResolveStructureValueAsync(string, Value, EvaluationContext, CancellationToken)</h4>
@@ -699,7 +795,7 @@ Providers not implementing this method will be considered ready immediately.
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_ShutdownAsync_System_Threading_CancellationToken_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.ShutdownAsync(System.Threading.CancellationToken)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L189">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L275">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ShutdownAsync_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ShutdownAsync*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_ShutdownAsync_System_Threading_CancellationToken_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.ShutdownAsync(System.Threading.CancellationToken)">ShutdownAsync(CancellationToken)</h4>
@@ -752,7 +848,7 @@ Providers can overwrite this method, if they have special shutdown actions neede
     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider_Track_System_String_OpenFeature_Model_EvaluationContext_OpenFeature_Model_TrackingEventDetails_.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider.Track(System.String%2COpenFeature.Model.EvaluationContext%2COpenFeature.Model.TrackingEventDetails)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L260">View Source</a>
+    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.cs/#L359">View Source</a>
   </span>
   <a id="LaunchDarkly_OpenFeature_ServerProvider_Provider_Track_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.Track*"></a>
   <h4 id="LaunchDarkly_OpenFeature_ServerProvider_Provider_Track_System_String_OpenFeature_Model_EvaluationContext_OpenFeature_Model_TrackingEventDetails_" data-uid="LaunchDarkly.OpenFeature.ServerProvider.Provider.Track(System.String,OpenFeature.Model.EvaluationContext,OpenFeature.Model.TrackingEventDetails)">Track(string, EvaluationContext, TrackingEventDetails)</h4>
@@ -807,7 +903,7 @@ Providers can overwrite this method, if they have special shutdown actions neede
                     <a href="https://github.com/launchdarkly/openfeature-dotnet-server/new/main/apiSpec/new?filename=LaunchDarkly_OpenFeature_ServerProvider_Provider.md&amp;value=---%0Auid%3A%20LaunchDarkly.OpenFeature.ServerProvider.Provider%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A" class="contribution-link">Edit this page</a>
                   </li>
                   <li>
-                    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.StatusProvider.cs/#L9" class="contribution-link">View Source</a>
+                    <a href="https://github.com/launchdarkly/openfeature-dotnet-server/blob/main/src/LaunchDarkly.OpenFeature.ServerProvider/Provider.StatusProvider.cs/#L12" class="contribution-link">View Source</a>
                   </li>
                 </ul>
               </div>

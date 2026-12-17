@@ -133,9 +133,9 @@
 <td>LaunchDarkly data source status changes are emitted as <code>PROVIDER_READY</code>, <code>PROVIDER_STALE</code>, and <code>PROVIDER_ERROR</code>. Flag changes are emitted as <code>PROVIDER_CONFIGURATION_CHANGED</code> with the changed flag key.</td>
 </tr>
 <tr>
-<td>⚠️</td>
+<td>✅</td>
 <td>Initialization</td>
-<td><code>InitializeAsync</code> waits for the LaunchDarkly client to become ready or to shut down, and stops waiting if the cancellation token given to <code>SetProviderAsync</code> is canceled. It has no timeout of its own; <code>StartWaitTime</code> applies to the client constructor. Since LaunchDarkly .NET SDK 8.17.0 a rejected SDK key is retried rather than failing permanently, so without a cancellation token <code>InitializeAsync</code> can wait indefinitely. Provider gap: <a href="https://github.com/launchdarkly/openfeature-dotnet-server/pull/71">#71</a>.</td>
+<td>By default, the configured start wait applies only to client construction. OpenFeature initialization continues waiting for readiness or permanent failure. Pass an explicit start wait to <code>Provider(Configuration, TimeSpan)</code> to bound initialization. OpenFeature 2.10.0+ supports canceling the wait with a token passed to <code>SetProviderAsync</code>.</td>
 </tr>
 <tr>
 <td>✅</td>
@@ -319,11 +319,20 @@ var inExperiment = details.FlagMetadata.GetBool(&quot;inExperiment&quot;) ?? fal
 </code></pre>
 <h3 id="advanced-usage">Advanced Usage</h3>
 <h4 id="asynchronous-initialization">Asynchronous Initialization</h4>
-<p>The LaunchDarkly SDK by default blocks on construction for up to 10 seconds for initialization. If you require construction to be non-blocking, then you can adjust the <code>startWaitTime</code> to <code>TimeSpan.Zero</code>. Initialization will be completed asynchronously and OpenFeature will emit a ready event when the provider has initialized. The <code>SetProviderAsync</code> method can be awaited to wait for the SDK to finish initialization.</p>
-<pre><code class="lang-csharp">var config = Configuration.Builder(&quot;my-sdk-key&quot;)
-    .StartWaitTime(TimeSpan.Zero)
-    .Build();
+<p>With <code>new Provider(config)</code> or <code>new Provider(sdkKey)</code>, the LaunchDarkly SDK waits during construction (up to 10 seconds by default). If the client is still starting, <code>SetProviderAsync</code> continues waiting until the data source becomes valid, fails permanently, or the provider is shut down. To skip the construction wait but still await readiness with <code>SetProviderAsync</code>, set <code>StartWaitTime(TimeSpan.Zero)</code> on the configuration and use <code>new Provider(config)</code>.</p>
+<p>To bound initialization, opt in with <code>new Provider(config, startWait)</code>. A finite start wait overrides the configuration, and the provider does not wait again after construction. If the client is not ready when the provider initializes, <code>SetProviderAsync</code> completes without throwing; OpenFeature sets the provider status to <code>ERROR</code> and emits <code>PROVIDER_ERROR</code>. The provider emits <code>PROVIDER_READY</code> if the client becomes ready later.</p>
+<pre><code class="lang-csharp">var provider = new Provider(config, startWait: TimeSpan.FromSeconds(5));
+await OpenFeature.Api.Instance.SetProviderAsync(provider);
 </code></pre>
+<p>Pass <code>TimeSpan.Zero</code> to this overload to skip both waits:</p>
+<pre><code class="lang-csharp">var provider = new Provider(config, TimeSpan.Zero);
+</code></pre>
+<p>Passing <code>Timeout.InfiniteTimeSpan</code> to this overload skips the construction wait and moves the indefinite wait to <code>SetProviderAsync</code>:</p>
+<pre><code class="lang-csharp">var provider = new Provider(config, Timeout.InfiniteTimeSpan);
+await OpenFeature.Api.Instance.SetProviderAsync(provider);
+</code></pre>
+<p><strong>Do not wait indefinitely for initialization.</strong> A network outage or a rejected SDK key can hold up application startup or provider replacement indefinitely. Starting with LaunchDarkly .NET SDK 8.17.0, a rejected key is retried rather than failing permanently. A finite timeout lets your application start with fallback values while the <a href="https://launchdarkly.github.io/dotnet-core/pkgs/sdk/server/api/LaunchDarkly.Sdk.Server.LdClient.html#LaunchDarkly_Sdk_Server_LdClient__ctor_LaunchDarkly_Sdk_Server_Configuration__remarks">LaunchDarkly SDK continues trying to connect in the background</a>. If you need to bound just the asynchronous wait, OpenFeature 2.10.0 and later let you pass a cancellation token with a deadline to <code>SetProviderAsync</code>. On earlier versions, use the explicit constructor overload with a finite start wait.</p>
+<p>OpenFeature records the initialization outcome separately from data source events. If the data source changes state at the same time, the initialization outcome can overwrite the newer status. This can leave OpenFeature reporting <code>ERROR</code> after the data source becomes valid, or <code>READY</code> after it becomes interrupted or goes off, until a later status event updates it.</p>
 <h4 id="provider-shutdown">Provider Shutdown</h4>
 <p>This provider cannot be re-initialized after being shutdown. This will not impact typical usage, as the LaunchDarkly provider will be set once and used throughout the execution of the application. If you remove the LaunchDarkly Provider, by replacing the default provider or any named providers aliased to the LaunchDarkly provider, then you must create a new provider instance.</p>
 <pre><code class="lang-csharp">var ldProvider = new Provider(config);
