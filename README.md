@@ -227,11 +227,11 @@ This provider cannot be re-initialized after being shutdown. This will not impac
 ```csharp
 var ldProvider = new Provider(config);
 
-await OpenFeature.Api.Instance.SetProviderAsync(provider);
-await OpenFeatute.Api.Instance.SetProviderAsync(new SomeOtherProvider());
-/// The LaunchDarkly provider will be shutdown and SomeOtherProvider will start handling requests.
+await OpenFeature.Api.Instance.SetProviderAsync(ldProvider);
+await OpenFeature.Api.Instance.SetProviderAsync(new SomeOtherProvider());
+// The LaunchDarkly provider will be shut down and SomeOtherProvider will start handling requests.
 
-// This provider will never finish initializing.
+// This provider has been shut down and cannot be initialized again.
 await OpenFeature.Api.Instance.SetProviderAsync(ldProvider);
 
 // Instead you should create a new provider.
